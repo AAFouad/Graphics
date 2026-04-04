@@ -1,7 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using Tao.OpenGl;
+using System.Drawing;
+using System.Drawing.Imaging;
+
+//include GLM library
 using GlmNet;
+
 using System.IO;
 using System.Diagnostics;
 
@@ -25,138 +33,163 @@ namespace Graphics
         //Animation/Transformation Variables
         Stopwatch timer;
         float rotationAngle = 0;
-        const float rotationSpeed = 2f;
+        const float rotationSpeed = 0.5f;
 
-        //Public accumulators mapped to the Form's keyboard events
+        //Public accumulators used in the Form's keyboard events
         public float translationX = 0, translationY = 0, translationZ = 0;
 
         //The center of the character
         vec3 characterCenter = new vec3(0, 0, 0);
 
         Texture faceTexture;
+        Texture groundTexture;
 
         public void Initialize()
         {
             string projectPath = Directory.GetParent(Environment.CurrentDirectory).Parent.FullName;
             sh = new Shader(projectPath + "\\Shaders\\SimpleVertexShader.vertexshader", projectPath + "\\Shaders\\SimpleFragmentShader.fragmentshader");
-            Gl.glClearColor(0.7f, 0.7f, 0.7f, 1);
+
+            Gl.glClearColor(0.1f, 0.1f, 0.1f, 1);
 
             timer = Stopwatch.StartNew();
 
             faceTexture = new Texture(projectPath + "\\Textures\\face.png", Gl.GL_TEXTURE0);
+            groundTexture = new Texture(projectPath + "\\Textures\\ground.png", Gl.GL_TEXTURE0);
 
             float[] vertices = { 
-                
-                // CUBE 1: THE HEAD
-                
-                // Front Face (Z = 0.5)
+                // ========================================
+                // CUBE 1 : THE HEAD (0 to 23)
+                // ========================================
+
+                // Front (The Textuerd Face)
                 -0.5f, -0.5f, 0.5f,   0.0f, 0.0f, 0.0f,   0.0f, 1.0f,
                  0.5f, -0.5f, 0.5f,   0.0f, 0.0f, 0.0f,   1.0f, 1.0f,
                  0.5f,  0.5f, 0.5f,   0.0f, 0.0f, 0.0f,   1.0f, 0.0f,
                 -0.5f,  0.5f, 0.5f,   0.0f, 0.0f, 0.0f,   0.0f, 0.0f,
-
-                // Right Face (X = 0.5) 
+                 // Right
                  0.5f, -0.5f,  0.5f,  0.6f, 0.26f, 0.6f,  0.0f, 0.0f,
                  0.5f, -0.5f, -0.5f,  0.6f, 0.6f, 0.2f,   0.0f, 0.0f,
                  0.5f,  0.5f, -0.5f,  0.6f, 0.26f, 0.6f,  0.0f, 0.0f,
                  0.5f,  0.5f,  0.5f,  0.6f, 0.6f, 0.2f,   0.0f, 0.0f,
-
-                // Back Face (Z = -0.5)  
+                 // Back
                  0.5f, -0.5f, -0.5f,  0.6f, 0.26f, 0.6f,  0.0f, 0.0f,
                 -0.5f, -0.5f, -0.5f,  0.2f, 0.6f, 0.6f,   0.0f, 0.0f,
                 -0.5f,  0.5f, -0.5f,  0.6f, 0.26f, 0.6f,  0.0f, 0.0f,
                  0.5f,  0.5f, -0.5f,  0.2f, 0.6f, 0.6f,   0.0f, 0.0f,
-
-                // Left Face (X = -0.5) 
+                 // Left
                 -0.5f, -0.5f, -0.5f,  0.6f, 0.26f, 0.6f,  0.0f, 0.0f,
                 -0.5f, -0.5f,  0.5f,  0.2f, 0.6f, 0.6f,   0.0f, 0.0f,
                 -0.5f,  0.5f,  0.5f,  0.6f, 0.26f, 0.6f,  0.0f, 0.0f,
                 -0.5f,  0.5f, -0.5f,  0.2f, 0.6f, 0.6f,   0.0f, 0.0f,
-
-                // Top Face (Y = 0.5) 
+                // Top
                 -0.5f,  0.5f,  0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
                  0.5f,  0.5f,  0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
                  0.5f,  0.5f, -0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
                 -0.5f,  0.5f, -0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
-
-                // Bottom Face (Y = -0.5)
+                // Bottom
                 -0.5f, -0.5f, -0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
                  0.5f, -0.5f, -0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
                  0.5f, -0.5f,  0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
                 -0.5f, -0.5f,  0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
 
-                
-                // CUBE 2: THE BODY & LIMBS
-                //
-                // Front Face ( Z = 0.5) 
+                // ========================================
+                // CUBE 2: THE BODY & LIMBS (24 to 47)
+                // ========================================
+
+                // Front
                 -0.5f, -0.5f, 0.5f,   0.6f, 0.26f, 0.6f,  0.0f, 0.0f,
                  0.5f, -0.5f, 0.5f,   0.6f, 0.6f, 0.2f,   0.0f, 0.0f,
                  0.5f,  0.5f, 0.5f,   0.6f, 0.2f, 0.6f,   0.0f, 0.0f,
                 -0.5f,  0.5f, 0.5f,   0.6f, 0.6f, 0.2f,   0.0f, 0.0f,
-
-                // Right Face ( X = 0.5 ) 
+                // Right
                  0.5f, -0.5f,  0.5f,  0.6f, 0.26f, 0.6f,  0.0f, 0.0f,
                  0.5f, -0.5f, -0.5f,  0.6f, 0.6f, 0.2f,   0.0f, 0.0f,
                  0.5f,  0.5f, -0.5f,  0.6f, 0.26f, 0.6f,  0.0f, 0.0f,
                  0.5f,  0.5f,  0.5f,  0.6f, 0.6f, 0.2f,   0.0f, 0.0f,
-
-                // Back Face ( Z = -0.5 ) 
+                 // Back
                  0.5f, -0.5f, -0.5f,  0.6f, 0.26f, 0.6f,  0.0f, 0.0f,
                 -0.5f, -0.5f, -0.5f,  0.2f, 0.6f, 0.6f,   0.0f, 0.0f,
                 -0.5f,  0.5f, -0.5f,  0.6f, 0.26f, 0.6f,  0.0f, 0.0f,
                  0.5f,  0.5f, -0.5f,  0.2f, 0.6f, 0.6f,   0.0f, 0.0f,
-
-                // Left Face ( X = -0.5 ) 
+                 // Left
                 -0.5f, -0.5f, -0.5f,  0.6f, 0.26f, 0.6f,  0.0f, 0.0f,
                 -0.5f, -0.5f,  0.5f,  0.2f, 0.6f, 0.6f,   0.0f, 0.0f,
                 -0.5f,  0.5f,  0.5f,  0.6f, 0.26f, 0.6f,  0.0f, 0.0f,
                 -0.5f,  0.5f, -0.5f,  0.2f, 0.6f, 0.6f,   0.0f, 0.0f,
-
-                // Top Face ( Y = 0.5 ) 
+                // Top 
                 -0.5f,  0.5f,  0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
                  0.5f,  0.5f,  0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
                  0.5f,  0.5f, -0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
                 -0.5f,  0.5f, -0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
+                // Bottom
+                -0.5f, -0.5f, -0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
+                 0.5f, -0.5f, -0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
+                 0.5f, -0.5f,  0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
+                -0.5f, -0.5f,  0.5f,  0.2f, 0.4f, 0.4f,   0.0f, 0.0f,
 
-                // Bottom Face ( Y = -0.5 ) 
-                -0.5f, -0.5f, -0.5f,  0.2f, 0.4f, 0.4f,  0.0f, 0.0f,
-                 0.5f, -0.5f, -0.5f,  0.2f, 0.4f, 0.4f,  0.0f, 0.0f,
-                 0.5f, -0.5f,  0.5f,  0.2f, 0.4f, 0.4f,  0.0f, 0.0f,
-                -0.5f, -0.5f,  0.5f,  0.2f, 0.4f, 0.4f,  0.0f, 0.0f,
+                // ========================================
+                // GROUND PLANE (48 to 51)
+                // ========================================
+               
+                -0.5f,  0.0f,  0.5f,   0.0f, 0.0f, 0.0f,    0.0f, 1.0f,
+                 0.5f,  0.0f,  0.5f,   0.0f, 0.0f, 0.0f,   3.0f, 1.0f,
+                 0.5f,  0.0f, -0.5f,   0.0f, 0.0f, 0.0f,   3.0f,  0.0f,
+                -0.5f,  0.0f, -0.5f,   0.0f, 0.0f, 0.0f,    0.0f,  0.0f,
 
-                // PRIMITIVE 2: GL_LINES (X, Y, Z Axes to show orientation) - Indices 48 to 53
-                0,0,0,  1,0,0,  0,0, // X Axis (Red)
-               15,0,0,  1,0,0,  0,0,
-                0,0,0,  0,1,0,  0,0, // Y Axis (Green)
-               0,15,0,  0,1,0,  0,0,
-                0,0,0,  0,0,1,  0,0, // Z Axis (Blue)
-               0,0,15,  0,0,1,  0,0,
+                // ========================================
+                // PYRAMID HAT (52 to 63)
+                // ========================================
+                 0.0f,  0.5f,  0.0f,   0.2f, 0.4f, 0.2f,   0.0f, 0.0f,
+                -0.5f, -0.5f,  0.5f,   0.5f, 0.7f, 0.4f,   0.0f, 0.0f,
+                 0.5f, -0.5f,  0.5f,   0.5f, 0.7f, 0.4f,    0.0f, 0.0f,
+                 0.0f,  0.5f,  0.0f,   0.2f, 0.4f, 0.2f,   0.0f, 0.0f,
+                 0.5f, -0.5f,  0.5f,   0.5f, 0.7f, 0.4f,    0.0f, 0.0f,
+                 0.5f, -0.5f, -0.5f,   0.5f, 0.7f, 0.4f,   0.0f, 0.0f,
+                 0.0f,  0.5f,  0.0f,   0.2f, 0.4f, 0.2f,   0.0f, 0.0f,
+                 0.5f, -0.5f, -0.5f,   0.5f, 0.7f, 0.4f,    0.0f, 0.0f,
+                -0.5f, -0.5f, -0.5f,   0.5f, 0.7f, 0.4f,    0.0f, 0.0f,
+                 0.0f,  0.5f,  0.0f,   0.2f, 0.4f, 0.2f,   0.0f, 0.0f,
+                -0.5f, -0.5f, -0.5f,   0.5f, 0.7f, 0.4f,    0.0f, 0.0f,
+                -0.5f, -0.5f,  0.5f,   0.5f, 0.7f, 0.4f,    0.0f, 0.0f,
 
-                // PRIMITIVE 3: GL_POINTS (A yellow "Sun" floating above) - Index 54
-               -10, 15, -10,   1.0f, 1.0f, 0.0f,   0,0,
+                // ========================================
+                // HEXAGON BRIM (64 to 69)
+                // ========================================
+                -1.0f,  0.0f,  0.0f,     0.4f, 0.5f, 0.8f,   0.0f, 0.0f,
+                -0.5f,  0.0f,  0.866f,   0.2f, 0.3f, 0.7f,   0.0f, 0.0f,
+                -0.5f,  0.0f, -0.866f,   0.4f, 0.5f, 0.8f,   0.0f, 0.0f,
+                 0.5f,  0.0f,  0.866f,   0.2f, 0.3f, 0.7f,   0.0f, 0.0f,
+                 0.5f,  0.0f, -0.866f,   0.4f, 0.5f, 0.8f,   0.0f, 0.0f,
+                 1.0f,  0.0f,  0.0f,     0.2f, 0.3f, 0.7f,   0.0f, 0.0f,
 
-                // PRIMITIVE 4: GL_POLYGON (A green ground platform under the character) - Indices 55 to 59
-               -10, -8, -10,   0.2f, 0.5f, 0.2f,   0,0,
-                10, -8, -10,   0.2f, 0.5f, 0.2f,   0,0,
-                15, -8,  10,   0.2f, 0.5f, 0.2f,   0,0,
-                 0, -8,  15,   0.2f, 0.5f, 0.2f,   0,0,
-               -15, -8,  10,   0.2f, 0.5f, 0.2f,   0,0,
+                // ========================================
+                // STARS ( 70 to 75)
+                // ========================================
+                -10.0f,  12.0f, -15.0f,   1.0f, 1.0f, 1.0f,   0.0f, 0.0f,
+                 12.0f,   8.0f, -10.0f,   1.0f, 1.0f, 1.0f,   0.0f, 0.0f,
+                  0.0f,  14.0f, -20.0f,   1.0f, 1.0f, 1.0f,   0.0f, 0.0f,
+                -12.0f,   5.0f, -12.0f,   1.0f, 1.0f, 1.0f,   0.0f, 0.0f,
+                  8.0f,  10.0f, -18.0f,   1.0f, 1.0f, 1.0f,   0.0f, 0.0f,
+                 -5.0f,  11.0f, -10.0f,   1.0f, 1.0f, 1.0f,   0.0f, 0.0f,
 
-                // PRIMITIVE 5: GL_TRIANGLES (An orange floating triangle companion) - Indices 60 to 62
-                 8,  2,   0,   1.0f, 0.5f, 0.0f,   0,0,
-                12,  2,   0,   1.0f, 0.5f, 0.0f,   0,0,
-                10,  5,   0,   1.0f, 0.5f, 0.0f,   0,0,
+                // ========================================
+                // PENTAGRAM (76 to 81)
+                // ========================================
+                 0.0f,  1.0f,  0.0f,  1.0f, 1.0f, 0.0f,   0.0f, 0.0f,
+                 0.6f, -0.9f, 0.0f,   1.0f, 1.0f, 0.0f,   0.0f, 0.0f,
+                -0.9f,  0.3f, 0.0f,   1.0f, 1.0f, 0.0f,   0.0f, 0.0f,
+                 0.9f,  0.3f, 0.0f,   1.0f, 1.0f, 0.0f,   0.0f, 0.0f,
+                -0.6f, -0.8f, 0.0f,   1.0f, 1.0f, 0.0f,   0.0f, 0.0f,
+                 0.0f,  1.0f, 0.0f,   1.0f, 1.0f, 0.0f,   0.0f, 0.0f
             };
 
             veticesBufferID = GPU.GenerateBuffer(vertices);
 
-            // Model Matrix Initialization
             ModelMatrix = new mat4(1);
 
-            // View matrix 
             ViewMatrix = glm.lookAt(
-                        new vec3(0, 15, 20),
-                        new vec3(0, 6, 0),
+                        new vec3(0, 15, 25),
+                        new vec3(0, 5, 0),
                         new vec3(0, 1, 0)
             );
 
@@ -190,66 +223,60 @@ namespace Graphics
             Gl.glEnableVertexAttribArray(2);
             Gl.glVertexAttribPointer(2, 2, Gl.GL_FLOAT, Gl.GL_FALSE, 8 * sizeof(float), (IntPtr)(6 * sizeof(float)));
 
-            //Head 
-            DrawBodyPart(new vec3(4, 4, 4), new vec3(0, 6, 0), true);
-            //Body 
-            DrawBodyPart(new vec3(4, 6, 2), new vec3(0, 1, 0), false);
-            //Left Arm 
-            DrawBodyPart(new vec3(2, 6, 2), new vec3(-3, 1, 0), false);
-            //Right Arm 
-            DrawBodyPart(new vec3(2, 6, 2), new vec3(3, 1, 0), false);
-            //Left Leg
-            DrawBodyPart(new vec3(2, 6, 2), new vec3(-1, -5, 0), false);
-            //Right Leg
-            DrawBodyPart(new vec3(2, 6, 2), new vec3(1, -5, 0), false);
+            // 1. The Ground
+            DrawShape(new vec3(150, 1, 50), new vec3(0, -8, 0), 48, 4, Gl.GL_QUADS, groundTexture, true);
 
-            // 1. Make sure the texture is turned OFF for these
-            Gl.glBindTexture(Gl.GL_TEXTURE_2D, 0);
+            // 2. The Stars
+            Gl.glPointSize(4.0f);
+            DrawShape(new vec3(1, 1, 1), new vec3(0, 0, 0), 70, 6, Gl.GL_POINTS, null, true);
 
-            // 2. Apply the global ModelMatrix so they move/rotate with the keyboard
-            Gl.glUniformMatrix4fv(ShaderModelMatrixID, 1, Gl.GL_FALSE, ModelMatrix.to_array());
+            // 3. The Pentagram
+            Gl.glLineWidth(2.0f);
+            DrawShape(new vec3(3, 3, 3), new vec3(-15, 15, -15), 76, 6, Gl.GL_LINE_STRIP, null, true);
+            Gl.glLineWidth(1.0f);
 
-            // Primitive 2: LINES
-            Gl.glDrawArrays(Gl.GL_LINES, 48, 6);
+            // 4. The Animated Character Parts
+            DrawShape(new vec3(4, 4, 4), new vec3(0, 6, 0), 0, 24, Gl.GL_QUADS, faceTexture, false);
+            DrawShape(new vec3(4, 6, 2), new vec3(0, 1, 0), 24, 24, Gl.GL_QUADS, null, false);
+            DrawShape(new vec3(2, 6, 2), new vec3(-3, 1, 0), 24, 24, Gl.GL_QUADS, null, false);
+            DrawShape(new vec3(2, 6, 2), new vec3(3, 1, 0), 24, 24, Gl.GL_QUADS, null, false);
+            DrawShape(new vec3(2, 6, 2), new vec3(-1, -5, 0), 24, 24, Gl.GL_QUADS, null, false);
+            DrawShape(new vec3(2, 6, 2), new vec3(1, -5, 0), 24, 24, Gl.GL_QUADS, null, false);
+            // 5. The Animated Brim
+            DrawShape(new vec3(4, 1, 4), new vec3(0, 8, 0), 64, 6, Gl.GL_TRIANGLE_STRIP, null, false);
+            // 6. The Animated Hat
+            DrawShape(new vec3(5, 4, 5), new vec3(0, 10, 0), 52, 12, Gl.GL_TRIANGLES, null, false);
 
-            // Primitive 3: POINTS
-            Gl.glPointSize(10.0f); // Make the point thick enough to see
-            Gl.glDrawArrays(Gl.GL_POINTS, 54, 1);
-
-            // Primitive 4: POLYGON
-            Gl.glDrawArrays(Gl.GL_POLYGON, 55, 5);
-
-            // Primitive 5: TRIANGLES
-            Gl.glDrawArrays(Gl.GL_TRIANGLES, 60, 3);
-
-            // Disable attributes
             Gl.glDisableVertexAttribArray(0);
             Gl.glDisableVertexAttribArray(1);
             Gl.glDisableVertexAttribArray(2);
         }
 
-        private void DrawBodyPart(vec3 scaleParams, vec3 translationParams, bool isFace = false)
+        private void DrawShape(vec3 scaleParams, vec3 translationParams, int startIndex, int count, int primitiveType, Texture tex, bool isStatic)
         {
             List<mat4> partTransforms = new List<mat4>();
 
             partTransforms.Add(glm.scale(new mat4(1), scaleParams));
             partTransforms.Add(glm.translate(new mat4(1), translationParams));
-            partTransforms.Add(ModelMatrix);
+
+            if (!isStatic)
+            {
+                partTransforms.Add(ModelMatrix);
+            }
 
             mat4 finalModel = MathHelper.MultiplyMatrices(partTransforms);
-
             Gl.glUniformMatrix4fv(ShaderModelMatrixID, 1, Gl.GL_FALSE, finalModel.to_array());
 
-            if (isFace)
+            if (tex != null)
             {
-                faceTexture.Bind();
-                Gl.glDrawArrays(Gl.GL_QUADS, 0, 24);
+                tex.Bind();
             }
             else
             {
                 Gl.glBindTexture(Gl.GL_TEXTURE_2D, 0);
-                Gl.glDrawArrays(Gl.GL_QUADS, 24, 24);
             }
+
+            Gl.glDrawArrays(primitiveType, startIndex, count);
         }
 
         public void Update()
@@ -265,7 +292,6 @@ namespace Graphics
             transformations.Add(glm.rotate(rotationAngle, new vec3(0, 1, 0)));
             transformations.Add(glm.translate(new mat4(1), characterCenter));
 
-            //The translations are set by the Form events
             transformations.Add(glm.translate(new mat4(1), new vec3(translationX, translationY, translationZ)));
 
             ModelMatrix = MathHelper.MultiplyMatrices(transformations);
@@ -278,6 +304,7 @@ namespace Graphics
         {
             sh.DestroyShader();
             if (faceTexture != null) faceTexture.CleanUp();
+            if (groundTexture != null) groundTexture.CleanUp();
         }
     }
 }
